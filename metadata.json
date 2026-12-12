@@ -1,0 +1,6 @@
+{
+  "name": "O-RAN SysAdmin: Infinite Ops",
+  "description": "Game simulasi admin server jaringan 5G O-RAN berbasis terminal Linux virtual dengan level prosedural tak terbatas, topologi ASCII real-time, dan AI Mentor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

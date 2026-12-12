@@ -1,0 +1,353 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomCode(code) {
+      return code is string && code.size() >= 4 && code.size() <= 6 && code.matches('^[A-Z0-9]{4,6}$');
+    }
+
+    function isValidNickname(name) {
+      return name is string && name.size() >= 2 && name.size() <= 24 && name.matches('^[a-zA-Z0-9_\\- ]+$');
+    }
+
+    function isValidRank(rank) {
+      return rank in ['Junior Admin', 'Sysadmin', 'Network Architect', 'Root God'];
+    }
+
+    function isValidGameMode(mode) {
+      return mode in ['CAMPAIGN', 'SURVIVAL', 'DAILY', 'SKIRMISH'];
+    }
+
+    function isValidPlayer(data) {
+      return data.keys().hasAll([
+          'uid', 'nickname', 'highestLevel', 'xp', 'rank', 'friendNicknames', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'nickname', 'highestLevel', 'xp', 'rank', 'friendNicknames', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == request.auth.uid && data.uid.size() <= 128
+        && isValidNickname(data.nickname)
+        && data.highestLevel is int && data.highestLevel >= 1 && data.highestLevel <= 999
+        && data.xp is int && data.xp >= 0 && data.xp <= 10000000
+        && isValidRank(data.rank)
+        && data.friendNicknames is list
+        && data.friendNicknames.size() <= 30
+        && (data.friendNicknames.size() == 0 || (data.friendNicknames[0] is string && data.friendNicknames[0].size() <= 24))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'uid', 'nickname', 'mode', 'level', 'xp', 'rank', 'score', 'stars',
+          'avgResponseSec', 'durationSec', 'adaptiveSkill', 'tierName', 'isBoss',
+          'victory', 'seed', 'dailyDate', 'events', 'postMortem', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'nickname', 'mode', 'level', 'xp', 'rank', 'score', 'stars',
+          'avgResponseSec', 'durationSec', 'adaptiveSkill', 'tierName', 'isBoss',
+          'victory', 'seed', 'dailyDate', 'events', 'postMortem', 'createdAt'
+        ])
+        && data.uid is string && data.uid == request.auth.uid && data.uid.size() <= 128
+        && isValidNickname(data.nickname)
+        && isValidGameMode(data.mode)
+        && data.level is int && data.level >= 1 && data.level <= 999
+        && data.xp is int && data.xp >= 0 && data.xp <= 10000000
+        && isValidRank(data.rank)
+        && data.score is int && data.score >= 0 && data.score <= 5000000
+        && data.stars is int && data.stars >= 0 && data.stars <= 3
+        && data.avgResponseSec is number && data.avgResponseSec >= 0 && data.avgResponseSec <= 3600
+        && data.durationSec is number && data.durationSec >= 1 && data.durationSec <= 7200
+        && data.adaptiveSkill is number && data.adaptiveSkill >= 0.5 && data.adaptiveSkill <= 2.0
+        && data.tierName is string && data.tierName.size() >= 1 && data.tierName.size() <= 40
+        && data.isBoss is bool
+        && data.victory is bool
+        && data.seed is string && data.seed.size() >= 1 && data.seed.size() <= 64
+        && data.dailyDate is string && data.dailyDate.size() <= 16
+        && data.events is list && data.events.size() <= 250
+        && (data.events.size() == 0 || data.events[0] is map)
+        && data.postMortem is map
+        && data.postMortem.keys().hasOnly([
+          'avgResponseSec', 'totalCommands', 'validCommands', 'invalidCommands',
+          'accuracyPct', 'efficiencyScore', 'missedAttacks', 'turningPointSec',
+          'turningPointReason', 'fatalMistake', 'score', 'stars'
+        ])
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRoom(data, roomCode) {
+      return data.keys().hasAll([
+          'roomCode', 'hostUid', 'hostNickname', 'mode', 'status', 'level', 'seed',
+          'isPublic', 'maxPlayers', 'playerCount', 'winnerUid', 'winnerNickname',
+          'startedAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'roomCode', 'hostUid', 'hostNickname', 'mode', 'status', 'level', 'seed',
+          'isPublic', 'maxPlayers', 'playerCount', 'winnerUid', 'winnerNickname',
+          'startedAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.roomCode == roomCode
+        && data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128
+        && isValidNickname(data.hostNickname)
+        && data.mode in ['COOP', 'RACE', 'RED_VS_BLUE']
+        && data.status in ['LOBBY', 'PLAYING', 'FINISHED']
+        && data.level is int && data.level >= 1 && data.level <= 999
+        && data.seed is string && data.seed.size() >= 1 && data.seed.size() <= 64
+        && data.isPublic is bool
+        && data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 4
+        && data.playerCount is int && data.playerCount >= 1 && data.playerCount <= 4
+        && data.winnerUid is string && data.winnerUid.size() <= 128
+        && data.winnerNickname is string && data.winnerNickname.size() <= 24
+        && data.startedAtMs is int && data.startedAtMs >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoomPlayer(data, playerId) {
+      return data.keys().hasAll([
+          'uid', 'nickname', 'role', 'online', 'botControlled',
+          'progressPct', 'finishedSec', 'score', 'lastSeenMs', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'nickname', 'role', 'online', 'botControlled',
+          'progressPct', 'finishedSec', 'score', 'lastSeenMs', 'updatedAt'
+        ])
+        && data.uid == playerId
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && isValidNickname(data.nickname)
+        && data.role in ['CORE', 'RAN', 'RIC', 'UE', 'ADMIN', 'HACKER', 'RACER']
+        && data.online is bool
+        && data.botControlled is bool
+        && data.progressPct is int && data.progressPct >= 0 && data.progressPct <= 100
+        && data.finishedSec is number && data.finishedSec >= 0 && data.finishedSec <= 7200
+        && data.score is int && data.score >= 0 && data.score <= 5000000
+        && data.lastSeenMs is int && data.lastSeenMs >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoomEvent(data) {
+      return data.keys().hasAll([
+          'uid', 'nickname', 'tSec', 'eventType', 'command', 'attackType', 'targetNode', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'nickname', 'tSec', 'eventType', 'command', 'attackType', 'targetNode', 'createdAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && isValidNickname(data.nickname)
+        && data.tSec is number && data.tSec >= 0 && data.tSec <= 7200
+        && data.eventType in ['COMMAND', 'HACKER_ATTACK', 'BOT_ACTION']
+        && data.command is string && data.command.size() <= 160
+        && data.attackType is string && data.attackType.size() <= 40
+        && data.targetNode is string && data.targetNode.size() <= 32
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRoomChat(data) {
+      return data.keys().hasAll(['uid', 'nickname', 'text', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'nickname', 'text', 'createdAt'])
+        && data.uid == request.auth.uid
+        && isValidNickname(data.nickname)
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    function isRoomMember(roomCode) {
+      return exists(/databases/$(database)/documents/rooms/$(roomCode)/players/$(request.auth.uid));
+    }
+
+    function roomDoc(roomCode) {
+      return get(/databases/$(database)/documents/rooms/$(roomCode));
+    }
+
+    // 1. Operator Profiles (no PII)
+    match /players/{playerId} {
+      allow get: if isSignedIn() && isValidId(playerId);
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(playerId)
+        && playerId == request.auth.uid
+        && isValidPlayer(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(playerId)
+        && playerId == request.auth.uid
+        && isValidPlayer(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nickname', 'highestLevel', 'xp', 'rank', 'friendNicknames', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 2. Online Leaderboard + Deterministic Replay Records (no PII)
+    match /leaderboard/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId);
+      allow list: if isSignedIn()
+        && resource.data.score is int
+        && resource.data.score >= 0
+        && resource.data.uid is string;
+      allow create: if isSignedIn()
+        && isValidId(entryId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn()
+        && isValidId(entryId)
+        && existing().uid == request.auth.uid;
+    }
+
+    // 3. Multiplayer Rooms & Subcollections
+    match /rooms/{roomCode} {
+      allow get: if isSignedIn() && isValidRoomCode(roomCode);
+      allow list: if isSignedIn() && (resource.data.isPublic == true || resource.data.hostUid == request.auth.uid);
+      allow create: if isSignedIn()
+        && isValidRoomCode(roomCode)
+        && isValidRoom(incoming(), roomCode)
+        && incoming().hostUid == request.auth.uid
+        && incoming().status == 'LOBBY'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidRoomCode(roomCode)
+        && isValidRoom(incoming(), roomCode)
+        && existing().status != 'FINISHED'
+        && incoming().roomCode == existing().roomCode
+        && incoming().hostUid == existing().hostUid
+        && incoming().hostNickname == existing().hostNickname
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action A: Host controls room setup, start, or match completion
+          (
+            existing().hostUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'mode', 'status', 'level', 'seed', 'isPublic', 'maxPlayers',
+              'playerCount', 'winnerUid', 'winnerNickname', 'startedAtMs', 'updatedAt'
+            ])
+          )
+          // Action B: Joining / leaving playerCount sync while in LOBBY
+          || (
+            existing().status == 'LOBBY'
+            && incoming().status == 'LOBBY'
+            && incoming().winnerUid == existing().winnerUid
+            && incoming().winnerNickname == existing().winnerNickname
+            && incoming().diff(existing()).affectedKeys().hasOnly(['playerCount', 'updatedAt'])
+          )
+          // Action C: Verified room member finishes Race / Co-op
+          || (
+            existing().status == 'PLAYING'
+            && incoming().status == 'FINISHED'
+            && isRoomMember(roomCode)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'winnerUid', 'winnerNickname', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSignedIn()
+        && isValidRoomCode(roomCode)
+        && existing().hostUid == request.auth.uid;
+
+      match /players/{playerId} {
+        allow get: if isSignedIn() && isValidRoomCode(roomCode) && isValidId(playerId);
+        allow list: if isSignedIn() && isValidRoomCode(roomCode) && resource.data.uid is string;
+        allow create: if isSignedIn()
+          && isValidRoomCode(roomCode)
+          && isValidId(playerId)
+          && playerId == request.auth.uid
+          && isValidRoomPlayer(incoming(), playerId)
+          && exists(/databases/$(database)/documents/rooms/$(roomCode))
+          && incoming().updatedAt == request.time;
+        allow update: if isSignedIn()
+          && isValidRoomCode(roomCode)
+          && isValidId(playerId)
+          && isValidRoomPlayer(incoming(), playerId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/rooms/$(roomCode))
+          && (
+            // Player updates own presence, score, progress, or rejoin
+            (
+              playerId == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'nickname', 'role', 'online', 'botControlled',
+                'progressPct', 'finishedSec', 'score', 'lastSeenMs', 'updatedAt'
+              ])
+            )
+            // Host can reassign role or toggle AI bot takeover for disconnected member
+            || (
+              roomDoc(roomCode).data.hostUid == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'role', 'online', 'botControlled', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isSignedIn()
+          && isValidRoomCode(roomCode)
+          && isValidId(playerId)
+          && (playerId == request.auth.uid || roomDoc(roomCode).data.hostUid == request.auth.uid);
+      }
+
+      match /events/{eventId} {
+        allow get: if isSignedIn() && isValidRoomCode(roomCode) && isValidId(eventId);
+        allow list: if isSignedIn()
+          && isValidRoomCode(roomCode)
+          && resource.data.uid is string
+          && isRoomMember(roomCode);
+        allow create: if isSignedIn()
+          && isValidRoomCode(roomCode)
+          && isValidId(eventId)
+          && isValidRoomEvent(incoming())
+          && incoming().createdAt == request.time
+          && isRoomMember(roomCode)
+          && roomDoc(roomCode).data.status == 'PLAYING'
+          && (
+            incoming().uid == request.auth.uid
+            || (incoming().eventType == 'BOT_ACTION' && roomDoc(roomCode).data.hostUid == request.auth.uid)
+          );
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      match /chat/{msgId} {
+        allow get: if isSignedIn() && isValidRoomCode(roomCode) && isValidId(msgId);
+        allow list: if isSignedIn()
+          && isValidRoomCode(roomCode)
+          && resource.data.uid is string
+          && isRoomMember(roomCode);
+        allow create: if isSignedIn()
+          && isValidRoomCode(roomCode)
+          && isValidId(msgId)
+          && isValidRoomChat(incoming())
+          && incoming().createdAt == request.time
+          && isRoomMember(roomCode);
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

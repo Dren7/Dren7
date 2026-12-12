@@ -1,0 +1,395 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Public operator profile (no PII) for leaderboard and friend tracking.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the operator",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "description": "Operator display nickname",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_\\- ]+$"
+        },
+        "highestLevel": {
+          "type": "integer",
+          "description": "Highest unlocked campaign level"
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Total operator XP"
+        },
+        "rank": {
+          "type": "string",
+          "enum": ["Junior Admin", "Sysadmin", "Network Architect", "Root God"],
+          "description": "Operator rank title"
+        },
+        "friendNicknames": {
+          "type": "array",
+          "description": "Bounded list of friend nicknames for Friends leaderboard filter"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update"
+        }
+      },
+      "required": ["uid", "nickname", "highestLevel", "xp", "rank", "friendNicknames", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Verified score submission with deterministic seed and replay events for anti-cheat audit.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_\\- ]+$"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["CAMPAIGN", "SURVIVAL", "DAILY", "SKIRMISH"]
+        },
+        "level": {
+          "type": "integer"
+        },
+        "xp": {
+          "type": "integer"
+        },
+        "rank": {
+          "type": "string",
+          "enum": ["Junior Admin", "Sysadmin", "Network Architect", "Root God"]
+        },
+        "score": {
+          "type": "integer"
+        },
+        "stars": {
+          "type": "integer"
+        },
+        "avgResponseSec": {
+          "type": "number"
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "adaptiveSkill": {
+          "type": "number"
+        },
+        "tierName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "isBoss": {
+          "type": "boolean"
+        },
+        "victory": {
+          "type": "boolean"
+        },
+        "seed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "dailyDate": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "events": {
+          "type": "array",
+          "description": "Bounded list of replay events used for deterministic replay playback and verification"
+        },
+        "postMortem": {
+          "type": "object",
+          "description": "Post-mortem statistics summary"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "nickname",
+        "mode",
+        "level",
+        "xp",
+        "rank",
+        "score",
+        "stars",
+        "avgResponseSec",
+        "durationSec",
+        "adaptiveSkill",
+        "tierName",
+        "isBoss",
+        "victory",
+        "seed",
+        "dailyDate",
+        "events",
+        "postMortem",
+        "createdAt"
+      ]
+    },
+    "MultiplayerRoom": {
+      "title": "MultiplayerRoom",
+      "description": "Realtime multiplayer operations room supporting Co-op Defense, Race, and Red vs Blue.",
+      "type": "object",
+      "properties": {
+        "roomCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{4,6}$"
+        },
+        "hostUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostNickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_\\- ]+$"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["COOP", "RACE", "RED_VS_BLUE"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["LOBBY", "PLAYING", "FINISHED"]
+        },
+        "level": {
+          "type": "integer"
+        },
+        "seed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "maxPlayers": {
+          "type": "integer"
+        },
+        "playerCount": {
+          "type": "integer"
+        },
+        "winnerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "winnerNickname": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "startedAtMs": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "roomCode",
+        "hostUid",
+        "hostNickname",
+        "mode",
+        "status",
+        "level",
+        "seed",
+        "isPublic",
+        "maxPlayers",
+        "playerCount",
+        "winnerUid",
+        "winnerNickname",
+        "startedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoomPlayer": {
+      "title": "RoomPlayer",
+      "description": "Participant state and role assignment inside a multiplayer room.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_\\- ]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["CORE", "RAN", "RIC", "UE", "ADMIN", "HACKER", "RACER"]
+        },
+        "online": {
+          "type": "boolean"
+        },
+        "botControlled": {
+          "type": "boolean"
+        },
+        "progressPct": {
+          "type": "integer"
+        },
+        "finishedSec": {
+          "type": "number"
+        },
+        "score": {
+          "type": "integer"
+        },
+        "lastSeenMs": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "nickname",
+        "role",
+        "online",
+        "botControlled",
+        "progressPct",
+        "finishedSec",
+        "score",
+        "lastSeenMs",
+        "updatedAt"
+      ]
+    },
+    "RoomEvent": {
+      "title": "RoomEvent",
+      "description": "Deterministic multiplayer action log entry (command, hacker attack, or bot action).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_\\- ]+$"
+        },
+        "tSec": {
+          "type": "number"
+        },
+        "eventType": {
+          "type": "string",
+          "enum": ["COMMAND", "HACKER_ATTACK", "BOT_ACTION"]
+        },
+        "command": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "attackType": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "targetNode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "nickname", "tSec", "eventType", "command", "attackType", "targetNode", "createdAt"]
+    },
+    "RoomChatMessage": {
+      "title": "RoomChatMessage",
+      "description": "Short terminal-style chat message inside a multiplayer room.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_\\- ]+$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "nickname", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/players/{playerId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Operator profile documents keyed by Firebase Auth UID (no PII)."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Verified score and deterministic replay submissions."
+    },
+    "/rooms/{roomCode}": {
+      "schema": { "$ref": "#/entities/MultiplayerRoom" },
+      "description": "Multiplayer session rooms keyed by 4-6 character room code."
+    },
+    "/rooms/{roomCode}/players/{playerId}": {
+      "schema": { "$ref": "#/entities/RoomPlayer" },
+      "description": "Participants and live presence/bot status inside a multiplayer room."
+    },
+    "/rooms/{roomCode}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/RoomEvent" },
+      "description": "Ordered deterministic event log for multiplayer sync and replay generation."
+    },
+    "/rooms/{roomCode}/chat/{msgId}": {
+      "schema": { "$ref": "#/entities/RoomChatMessage" },
+      "description": "Terminal chat messages within a multiplayer room."
+    }
+  }
+}
